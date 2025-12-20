@@ -1,62 +1,57 @@
 !pip install biopython
+
 from Bio import Entrez
 Entrez.email = "your_email@gmail.com"
 
 user_input = input("Enter gene name or accession number: ").strip().upper()
 
-has_number = False
-for char in user_input:
-    if char.isdigit():
-        has_number = True
-        break
-
-if has_number:
+# Decide database
+if "_" in user_input:
     print("Accession number detected → search Nucleotide DB")
-
     search_handle = Entrez.esearch(
         db="nucleotide",
         term=user_input
     )
-
 else:
     print("Gene name detected → search Gene DB")
-
     search_handle = Entrez.esearch(
         db="gene",
         term=f"{user_input}[Gene Name] AND Homo sapiens[Organism]"
     )
 
+# Read search result
 search_result = Entrez.read(search_handle)
 
-print(search_result)
+# ✅ DEFINE id_list BEFORE USING IT
 id_list = search_result["IdList"]
 
 if len(id_list) == 0:
     print("❌ No results found. Please check the gene name.")
-remember
 else:
     gene_id = id_list[0]
     print("✅ Gene ID found:", gene_id)
-fetch_handle = Entrez.efetch(
-    db="gene",
-    id=gene_id,
-    retmode="xml"
-)
 
-gene_data = Entrez.read(fetch_handle)
-gene_info = gene_data[0]
+    fetch_handle = Entrez.efetch(
+        db="gene",
+        id=gene_id,
+        retmode="xml"
+    )
 
-gene_name = gene_info["Entrezgene_gene"]["Gene-ref"]["Gene-ref_locus"]
-gene_desc = gene_info["Entrezgene_gene"]["Gene-ref"]["Gene-ref_desc"]
+    gene_data = Entrez.read(fetch_handle)
+    gene_info = gene_data[0]
 
-print("Gene Name:", gene_name)
-print("Description:", gene_desc)
-chromosome = gene_info["Entrezgene_source"]["BioSource"]["BioSource_subtype"][0]["SubSource_name"]
+    gene_name = gene_info["Entrezgene_gene"]["Gene-ref"]["Gene-ref_locus"]
+    gene_desc = gene_info["Entrezgene_gene"]["Gene-ref"]["Gene-ref_desc"]
 
-print("Chromosome:", chromosome)
-with open("gene_info.txt", "w") as file:
-    file.write(f"Gene Name: {gene_name}\n")
-    file.write(f"Description: {gene_desc}\n")
-    file.write(f"Chromosome: {chromosome}\n")
+    print("Gene Name:", gene_name)
+    print("Description:", gene_desc)
 
-print("📁 Gene information saved to gene_info.txt")
+    chromosome = gene_info["Entrezgene_source"]["BioSource"]["BioSource_subtype"][0]["SubSource_name"]
+    print("Chromosome:", chromosome)
+
+    with open("gene_info.txt", "w") as file:
+        file.write(f"Gene Name: {gene_name}\n")
+        file.write(f"Description: {gene_desc}\n")
+        file.write(f"Chromosome: {chromosome}\n")
+
+    print("📁 Gene information saved to gene_info.txt")
